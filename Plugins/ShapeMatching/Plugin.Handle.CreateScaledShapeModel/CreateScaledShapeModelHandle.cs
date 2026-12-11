@@ -45,13 +45,14 @@ namespace Plugin.Handle.CreateScaledShapeModel
 
             try
             {
-                using var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
-                using var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
-                using var angleStep = HalconTupleHelper.ToAngleStep(Parameter.AngleStepDeg);
-                using var scaleStep = Parameter.ScaleStep <= 0 ? new HTuple("auto") : new HTuple(Parameter.ScaleStep);
-                using var optimization = HalconTupleHelper.ToAutoTuple(Parameter.Optimization);
-                using var contrast = HalconTupleHelper.ToAutoTuple(Parameter.Contrast);
-                using var minContrast = HalconTupleHelper.ToAutoTuple(Parameter.MinContrast);
+                // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+                var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
+                var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
+                var angleStep = HalconTupleHelper.ToAngleStep(Parameter.AngleStepDeg);
+                var scaleStep = Parameter.ScaleStep <= 0 ? new HTuple("auto") : new HTuple(Parameter.ScaleStep);
+                var optimization = HalconTupleHelper.ToAutoTuple(Parameter.Optimization);
+                var contrast = HalconTupleHelper.ToAutoTuple(Parameter.Contrast);
+                var minContrast = HalconTupleHelper.ToAutoTuple(Parameter.MinContrast);
 
                 HOperatorSet.CreateScaledShapeModel(
                     modelSource,

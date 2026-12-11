@@ -140,7 +140,8 @@ namespace Plugin.Handle.CreateShapeModel.ViewModels
             compositeRegion = null;
             backgroundImage = null;
             drawHWindow = null;
-            HWindow?.Dispose();
+            // HALCON 17 的 Dispose 为显式接口实现，经 IDisposable 调用（兼容新旧版本）
+            (HWindow as System.IDisposable)?.Dispose();
         }
 
         protected override void OnExecute()

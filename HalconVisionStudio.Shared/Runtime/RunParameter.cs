@@ -468,17 +468,13 @@ namespace HalconVisionStudio.Shared
 
         /// <summary>
         /// 如果 value 是 HObject 则调用 Dispose 释放 HALCON 内存，防止内存泄漏。
+        /// HALCON 17 的 HTuple 未实现 IDisposable（纯托管数据），无需显式释放。
         /// </summary>
         private static void DisposeResource(object value)
         {
-            switch (value)
+            if (value is HObject hObject)
             {
-                case HObject hObject:
-                    hObject.Dispose();
-                    break;
-                case HTuple tuple:
-                    tuple.Dispose();
-                    break;
+                hObject.Dispose();
             }
         }
     }

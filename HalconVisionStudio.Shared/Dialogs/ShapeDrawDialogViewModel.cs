@@ -150,7 +150,8 @@ namespace HalconVisionStudio.Shared
                 handle.OnImageDisplay -= OnImageDisplay;
 
             DisposeShape();
-            HWindow?.Dispose();
+            // HALCON 17 的 Dispose 为显式接口实现，经 IDisposable 调用（兼容新旧版本）
+            (HWindow as System.IDisposable)?.Dispose();
         }
 
         /// <summary>

@@ -33,8 +33,9 @@ namespace Plugin.Handle.FindScaledShapeModel
             var source = HandleInputGuard.RequireImage(HandleInputGuard.GetInputImage(this), "FindScaledShapeModel");
 
             var modelId = HandleInputGuard.RequireModelId(HandleInputGuard.GetInputModelId(this), "FindScaledShapeModel");
-            using var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
-            using var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
+            // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+            var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
+            var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
 
             HOperatorSet.FindScaledShapeModel(
                 source,
@@ -95,18 +96,13 @@ namespace Plugin.Handle.FindScaledShapeModel
                 for (var index = 0; index < rows.Length; index++)
                 {
                     HOperatorSet.VectorAngleToRigid(0, 0, 0, rows[index], columns[index], angles[index], out var homMat2D);
-                    using (homMat2D)
-                    {
-                        HOperatorSet.HomMat2dScale(homMat2D, scales[index], scales[index], rows[index], columns[index], out var scaledHomMat2D);
-                        using (scaledHomMat2D)
-                        {
-                            HOperatorSet.AffineTransContourXld(modelContours, out var transformed, scaledHomMat2D);
-                            HOperatorSet.ConcatObj(allContours, transformed, out var nextContours);
-                            allContours.Dispose();
-                            transformed.Dispose();
-                            allContours = nextContours;
-                        }
-                    }
+                    // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+                    HOperatorSet.HomMat2dScale(homMat2D, scales[index], scales[index], rows[index], columns[index], out var scaledHomMat2D);
+                    HOperatorSet.AffineTransContourXld(modelContours, out var transformed, scaledHomMat2D);
+                    HOperatorSet.ConcatObj(allContours, transformed, out var nextContours);
+                    allContours.Dispose();
+                    transformed.Dispose();
+                    allContours = nextContours;
                 }
 
                 return allContours;

@@ -18,7 +18,8 @@ namespace HalconVisionStudio.Shared
         /// <returns>对应的弧度 HTuple。</returns>
         public static HTuple ToRadians(double degrees)
         {
-            using var degreeTuple = new HTuple(degrees);
+            // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+            var degreeTuple = new HTuple(degrees);
             return degreeTuple.TupleRad();
         }
 
@@ -36,7 +37,7 @@ namespace HalconVisionStudio.Shared
                 return new HTuple("auto");
             }
 
-            using var degreeTuple = new HTuple(degrees);
+            var degreeTuple = new HTuple(degrees);
             return degreeTuple.TupleRad();
         }
 

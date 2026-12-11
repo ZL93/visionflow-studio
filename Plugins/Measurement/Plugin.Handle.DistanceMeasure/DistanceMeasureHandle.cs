@@ -91,12 +91,8 @@ namespace Plugin.Handle.DistanceMeasure
             var c2 = RunParameter?.TryGetOutput<double>("P2Col", out var p2c) == true ? p2c : p.Col2;
 
             HOperatorSet.DistancePp(r1, c1, r2, c2, out var distance);
-            double distPixel;
-            using (distance)
-            {
-                // 读入托管类型后立即释放临时 HTuple，防止 HALCON 内存泄漏
-                distPixel = distance.Length > 0 ? distance.D : 0.0;
-            }
+            // HALCON 17 的 HTuple 未实现 IDisposable，读入托管类型后无需显式释放
+            var distPixel = distance.Length > 0 ? distance.D : 0.0;
 
             var physicalVal = p.ToPhysical(distPixel);
             var msg = p.FormatMeasure(distPixel);
@@ -158,16 +154,10 @@ namespace Plugin.Handle.DistanceMeasure
 
             HOperatorSet.DistancePl(pr, pc, lr1, lc1, lr2, lc2, out var distance);
             HOperatorSet.ProjectionPl(pr, pc, lr1, lc1, lr2, lc2, out var projRow, out var projCol);
-            double distPixel, prRow, prCol;
-            using (distance)
-            using (projRow)
-            using (projCol)
-            {
-                // 读入托管类型后立即释放临时 HTuple，防止 HALCON 内存泄漏
-                distPixel = distance.Length > 0 ? distance.D : 0.0;
-                prRow = projRow.Length > 0 ? projRow.D : pr;
-                prCol = projCol.Length > 0 ? projCol.D : pc;
-            }
+            // HALCON 17 的 HTuple 未实现 IDisposable，读入托管类型后无需显式释放
+            var distPixel = distance.Length > 0 ? distance.D : 0.0;
+            var prRow = projRow.Length > 0 ? projRow.D : pr;
+            var prCol = projCol.Length > 0 ? projCol.D : pc;
 
             var physicalVal = p.ToPhysical(distPixel);
             var msg = p.FormatMeasure(distPixel);
@@ -238,12 +228,8 @@ namespace Plugin.Handle.DistanceMeasure
 
             var mode = string.IsNullOrWhiteSpace(Parameter.Mode) ? "point_to_point" : Parameter.Mode;
             HOperatorSet.DistanceCcMin(contour1, contour2, mode, out var distanceMin);
-            double distPixel;
-            using (distanceMin)
-            {
-                // 读入托管类型后立即释放临时 HTuple，防止 HALCON 内存泄漏
-                distPixel = distanceMin.Length > 0 ? distanceMin.D : 0.0;
-            }
+            // HALCON 17 的 HTuple 未实现 IDisposable，读入托管类型后无需显式释放
+            var distPixel = distanceMin.Length > 0 ? distanceMin.D : 0.0;
             var physicalVal = Parameter.ToPhysical(distPixel);
             var msg = Parameter.FormatMeasure(distPixel);
 

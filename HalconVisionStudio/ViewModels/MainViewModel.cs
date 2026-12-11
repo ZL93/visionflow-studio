@@ -1221,7 +1221,7 @@ namespace HalconVisionStudio
                             {
                                 IsVisible = displayData.IsVisible
                             };
-                            source.StateChanged += (_, __) => RenderDisplaySources(append: false);
+                            source.StateChanged += (_, __) => RenderDisplaySources();
                             wf.DisplaySources.Add(source);
                         }
                     }
@@ -1526,7 +1526,7 @@ namespace HalconVisionStudio
             AddAutoDisplaySourceEntry(node);
 
             SyncDisplaySourceOrder();
-            RenderDisplaySources(append: false);
+            RenderDisplaySources();
         }
 
         private async void OnStartProcess()
@@ -2734,7 +2734,7 @@ namespace HalconVisionStudio
             if (node != null)
             {
                 CaptureDisplayOutputs(node, append: false);
-                RenderDisplaySources(append: false);
+                RenderDisplaySources();
             }
         }
 
@@ -2776,7 +2776,7 @@ namespace HalconVisionStudio
                     SelectedDisplaySource = src;
                 }
 
-                RenderDisplaySources(append: false);
+                RenderDisplaySources();
             }
         }
 
@@ -2859,10 +2859,10 @@ namespace HalconVisionStudio
 
         private void RedisplayCurrentImage()
         {
-            RenderDisplaySources(append: false);
+            RenderDisplaySources();
         }
 
-        private void RenderDisplaySources(bool append)
+        private void RenderDisplaySources()
         {
             if (HWindow == null) return;
 
@@ -2874,39 +2874,20 @@ namespace HalconVisionStudio
 
             try
             {
-                if (!append)
-                {
-                    HWindow.Items.Clear();
-                }
-
+                // HALCON 17 的 HSmartWindowControlWPF 无 Items 集合 API，直接用经典窗口 DispObj 渲染
+                hWindow.ClearWindow();
                 foreach (var item in DisplaySources.Where(x => x.IsVisible).OrderBy(x => x.Order))
                 {
                     var image = GetDisplayObject(item.Node?.Handle?.RunParameter, item.Output?.OutputKey);
                     if (image != null)
                     {
-                        HWindow.Items.Add(image);
+                        HOperatorSet.DispObj(image, hWindow);
                     }
                 }
 
                 FitCurrentImage();
             }
-            catch
-            {
-                try
-                {
-                    hWindow.ClearWindow();
-                    foreach (var item in DisplaySources.Where(x => x.IsVisible).OrderBy(x => x.Order))
-                    {
-                        var image = GetDisplayObject(item.Node?.Handle?.RunParameter, item.Output?.OutputKey);
-                        if (image != null)
-                        {
-                            HOperatorSet.DispObj(image, hWindow);
-                        }
-                    }
-                    FitCurrentImage();
-                }
-                catch (Exception ex) { Debug.WriteLine(ex.Message); }
-            }
+            catch (Exception ex) { Debug.WriteLine(ex.Message); }
         }
 
         private void EnsureHalconWindowAsync()
@@ -2957,7 +2938,7 @@ namespace HalconVisionStudio
                 {
                     IsVisible = true
                 };
-                displaySource.StateChanged += (_, __) => RenderDisplaySources(append: false);
+                displaySource.StateChanged += (_, __) => RenderDisplaySources();
                 DisplaySources.Add(displaySource);
                 RenderDisplaySourceItem(displaySource);
             }
@@ -2984,7 +2965,7 @@ namespace HalconVisionStudio
             if (lastSrc != null)
                 SelectedDisplaySource = lastSrc;
 
-            RenderDisplaySources(append: false);
+            RenderDisplaySources();
         }
 
         /// <summary>
@@ -3019,7 +3000,7 @@ namespace HalconVisionStudio
                 return null;
 
             var src = new DisplaySourceItem(node, output, DisplaySources.Count) { IsVisible = true, IsAutoAdded = true };
-            src.StateChanged += (_, __) => RenderDisplaySources(append: false);
+            src.StateChanged += (_, __) => RenderDisplaySources();
             DisplaySources.Add(src);
             return src;
         }
@@ -3044,7 +3025,7 @@ namespace HalconVisionStudio
             if (existing != null)
             {
                 SelectedDisplaySource = existing;
-                RenderDisplaySources(append: false);
+                RenderDisplaySources();
                 return;
             }
 
@@ -3055,7 +3036,7 @@ namespace HalconVisionStudio
             {
                 IsVisible = true
             };
-            displaySource.StateChanged += (_, __) => RenderDisplaySources(append: false);
+            displaySource.StateChanged += (_, __) => RenderDisplaySources();
             DisplaySources.Add(displaySource);
             SelectedDisplaySource = displaySource;
             RenderDisplaySourceItem(displaySource);
@@ -3077,7 +3058,7 @@ namespace HalconVisionStudio
                 }
 
                 SyncDisplaySourceOrder();
-                RenderDisplaySources(append: false);
+                RenderDisplaySources();
                 MarkSchemeModified();
             }
         }
@@ -3097,7 +3078,7 @@ namespace HalconVisionStudio
 
             DisplaySources.Move(index, index - 1);
             SyncDisplaySourceOrder();
-            RenderDisplaySources(append: false);
+            RenderDisplaySources();
             MarkSchemeModified();
         }
 
@@ -3116,7 +3097,7 @@ namespace HalconVisionStudio
 
             DisplaySources.Move(index, index + 1);
             SyncDisplaySourceOrder();
-            RenderDisplaySources(append: false);
+            RenderDisplaySources();
             MarkSchemeModified();
         }
 

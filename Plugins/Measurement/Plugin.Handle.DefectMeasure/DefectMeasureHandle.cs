@@ -53,16 +53,13 @@ namespace Plugin.Handle.DefectMeasure
                 connectedDefects = filteredDefects;
             }
 
-            // 统计元组全部确定性释放：AreaCenter 丢弃的 out 参数同样是非托管资源，
-            // 连续运行模式下每次泄漏会在长时间节拍下持续累积。
+            // HALCON 17 的 HTuple 为纯托管数据（未实现 IDisposable），无需显式释放；
+            // HObject 类非托管资源仍按原策略确定性释放。
             int count;
             double totalArea = 0.0;
 
             HOperatorSet.CountObj(connectedDefects, out var countTuple);
-            using (countTuple)
-            {
-                count = countTuple.Length > 0 ? countTuple.I : 0;
-            }
+            count = countTuple.Length > 0 ? countTuple.I : 0;
 
             double maxSingleArea = 0.0;
             var detailBuilder = new System.Text.StringBuilder();
@@ -70,32 +67,24 @@ namespace Plugin.Handle.DefectMeasure
             if (count > 0)
             {
                 HOperatorSet.AreaCenter(connectedDefects, out var areas, out var rows, out var columns);
-                using (areas)
-                using (rows)
-                using (columns)
+                if (areas.Length > 0)
                 {
-                    if (areas.Length > 0)
+                    HOperatorSet.TupleSum(areas, out var sumArea);
+                    totalArea = sumArea.D;
+
+                    // 单缺陷面积 + 逐缺陷明细（按面积降序，取前若干条进报告）
+                    for (var i = 0; i < areas.Length; i++)
                     {
-                        HOperatorSet.TupleSum(areas, out var sumArea);
-                        using (sumArea)
-                        {
-                            totalArea = sumArea.D;
-                        }
+                        var area = areas[i].D;
+                        if (area > maxSingleArea) maxSingleArea = area;
+                    }
 
-                        // 单缺陷面积 + 逐缺陷明细（按面积降序，取前若干条进报告）
-                        for (var i = 0; i < areas.Length; i++)
-                        {
-                            var area = areas[i].D;
-                            if (area > maxSingleArea) maxSingleArea = area;
-                        }
-
-                        var indexes = Enumerable.Range(0, areas.Length)
-                            .OrderByDescending(i => areas[i].D)
-                            .Take(Math.Min(10, areas.Length));
-                        foreach (var i in indexes)
-                        {
-                            detailBuilder.Append($"#{i + 1} 面积={areas[i].D:0.##}px 位置=({rows[i].D:0.##},{columns[i].D:0.##})；");
-                        }
+                    var indexes = Enumerable.Range(0, areas.Length)
+                        .OrderByDescending(i => areas[i].D)
+                        .Take(Math.Min(10, areas.Length));
+                    foreach (var i in indexes)
+                    {
+                        detailBuilder.Append($"#{i + 1} 面积={areas[i].D:0.##}px 位置=({rows[i].D:0.##},{columns[i].D:0.##})；");
                     }
                 }
             }

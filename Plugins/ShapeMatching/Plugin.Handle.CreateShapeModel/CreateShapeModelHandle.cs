@@ -49,12 +49,13 @@ namespace Plugin.Handle.CreateShapeModel
 
             try
             {
-                using var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
-                using var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
-                using var angleStep = HalconTupleHelper.ToAngleStep(Parameter.AngleStepDeg);
-                using var optimization = HalconTupleHelper.ToAutoTuple(Parameter.Optimization);
-                using var contrast = HalconTupleHelper.ToAutoTuple(Parameter.Contrast);
-                using var minContrast = HalconTupleHelper.ToAutoTuple(Parameter.MinContrast);
+                // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+                var angleStart = HalconTupleHelper.ToRadians(Parameter.AngleStartDeg);
+                var angleExtent = HalconTupleHelper.ToRadians(Parameter.AngleExtentDeg);
+                var angleStep = HalconTupleHelper.ToAngleStep(Parameter.AngleStepDeg);
+                var optimization = HalconTupleHelper.ToAutoTuple(Parameter.Optimization);
+                var contrast = HalconTupleHelper.ToAutoTuple(Parameter.Contrast);
+                var minContrast = HalconTupleHelper.ToAutoTuple(Parameter.MinContrast);
 
                 HOperatorSet.CreateShapeModel(
                     modelSource,
@@ -137,16 +138,10 @@ namespace Plugin.Handle.CreateShapeModel
         private static HObject TransformContoursToImage(HObject contours, HObject source, HObject region)
         {
             GetDisplayOrigin(source, region, out var row, out var column);
-            using (row)
-            using (column)
-            {
-                HOperatorSet.VectorAngleToRigid(0, 0, 0, row, column, 0, out var homMat2D);
-                using (homMat2D)
-                {
-                    HOperatorSet.AffineTransContourXld(contours, out var displayContours, homMat2D);
-                    return displayContours;
-                }
-            }
+            // HALCON 17 的 HTuple 未实现 IDisposable，无需 using 释放
+            HOperatorSet.VectorAngleToRigid(0, 0, 0, row, column, 0, out var homMat2D);
+            HOperatorSet.AffineTransContourXld(contours, out var displayContours, homMat2D);
+            return displayContours;
         }
 
         private static void GetDisplayOrigin(HObject source, HObject region, out HTuple row, out HTuple column)
@@ -154,28 +149,21 @@ namespace Plugin.Handle.CreateShapeModel
             if (region != null)
             {
                 HOperatorSet.AreaCenter(region, out var area, out row, out column);
-                var regionHasArea = false;
-                using (area)
-                {
-                    // 读入托管类型后立即释放临时 HTuple，防止 HALCON 内存泄漏
-                    regionHasArea = area.Length > 0 && area[0].D > 0;
-                }
+                // 读入托管类型后无需显式释放（HALCON 17 的 HTuple 为纯托管数据）
+                var regionHasArea = area.Length > 0 && area[0].D > 0;
 
                 if (regionHasArea)
                 {
                     return;
                 }
 
-                // 区域无效时释放本次结果，改用图像定义域重新计算
-                row.Dispose();
-                column.Dispose();
+                // 区域无效时改用图像定义域重新计算
             }
 
             HOperatorSet.GetDomain(source, out var domain);
             try
             {
-                HOperatorSet.AreaCenter(domain, out var domainArea, out row, out column);
-                domainArea.Dispose();
+                HOperatorSet.AreaCenter(domain, out _, out row, out column);
             }
             finally
             {
