@@ -32,6 +32,8 @@ bld/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
+# 源码目录 Views/Logs（执行日志查看器）不是运行时日志，不忽略
+!HalconVisionStudio/Views/Logs/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
